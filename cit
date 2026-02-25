@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Civics Study & Quiz</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(to bottom, #0d1b2a, #1b263b);
+  color: white;
+  text-align: center;
+}
+
+.container {
+  max-width: 700px;
+  margin: auto;
+  padding: 20px;
+}
+
+button {
+  background-color: #ffd60a;
+  border: none;
+  padding: 12px 20px;
+  margin: 10px;
+  font-size: 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+button:hover {
+  opacity: 0.85;
+}
+
+.hidden {
+  display: none;
+}
+
+.question-box {
+  margin: 20px 0;
+  font-size: 18px;
+}
+
+.answer-box {
+  margin-top: 10px;
+  font-size: 16px;
+}
+
+.choice {
+  display: block;
+  margin: 8px 0;
+  padding: 10px;
+  background: white;
+  color: black;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.choice.correct {
+  background: green;
+  color: white;
+}
+
+.choice.wrong {
+  background: red;
+  color: white;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div id="home">
+    <h1>Civics Study App</h1>
+    <button onclick="startStudy()">Study</button>
+    <button onclick="startQuiz()">Quiz</button>
+  </div>
+
+  <div id="study" class="hidden">
+    <h2>Study Mode</h2>
+    <div class="question-box" id="studyQuestion"></div>
+    <div class="answer-box" id="studyAnswer"></div>
+    <button onclick="nextStudy()">Next</button>
+    <button onclick="goHome()">Go Home</button>
+  </div>
+
+  <div id="quiz" class="hidden">
+    <h2>Quiz Mode</h2>
+    <div class="question-box" id="quizQuestion"></div>
+    <div id="choices"></div>
+    <button id="nextBtn" class="hidden" onclick="nextQuiz()">Next</button>
+  </div>
+
+  <div id="result" class="hidden">
+    <h2 id="scoreText"></h2>
+    <button onclick="startQuiz()">Quiz Again</button>
+    <button onclick="goHome()">Go Home</button>
+  </div>
+
+</div>
+
+<script>
+
+// ===========================
+// 🔹 PASTE ALL 128 QUESTIONS HERE
+// ===========================
+
+// FORMAT:
+// {
+//   question: "Question text",
+//   answers: ["Correct answer 1", "Correct answer 2"],
+//   choices: ["Correct answer", "Wrong option", "Wrong option", "Wrong option"]
+// }
+
+let questions = [
+
+  {
+    question: "What is the supreme law of the land?",
+    answers: ["The Constitution", "U.S. Constitution"],
+    choices: ["The Constitution", "The Declaration of Independence", "The Bill of Rights", "The Articles of Confederation"]
+  },
+
+  {
+    question: "What does the Constitution do?",
+    answers: [
+      "Sets up the government",
+      "Defines the government",
+      "Protects basic rights"
+    ],
+    choices: [
+      "Sets up the government",
+      "Declares independence",
+      "Creates the military",
+      "Controls the states"
+    ]
+  }
+
+  // 🔴 ADD THE REST OF THE 128 QUESTIONS HERE
+];
+
+
+// ===========================
+// APP LOGIC
+// ===========================
+
+let studyIndex = 0;
+let quizQuestions = [];
+let quizIndex = 0;
+let score = 0;
+let usedQuestions = [];
+
+// Home
+function goHome() {
+  document.getElementById("home").classList.remove("hidden");
+  document.getElementById("study").classList.add("hidden");
+  document.getElementById("quiz").classList.add("hidden");
+  document.getElementById("result").classList.add("hidden");
+}
+
+// Study Mode
+function startStudy() {
+  studyIndex = 0;
+  document.getElementById("home").classList.add("hidden");
+  document.getElementById("study").classList.remove("hidden");
+  showStudy();
+}
+
+function showStudy() {
+  let q = questions[studyIndex];
+  document.getElementById("studyQuestion").innerText = 
+    (studyIndex + 1) + ". " + q.question;
+
+  document.getElementById("studyAnswer").innerHTML = 
+    "<strong>Answer:</strong><br>" + q.answers.join("<br>");
+}
+
+function nextStudy() {
+  studyIndex++;
+  if (studyIndex >= questions.length) studyIndex = 0;
+  showStudy();
+}
+
+// Quiz Mode
+function startQuiz() {
+
+  document.getElementById("home").classList.add("hidden");
+  document.getElementById("result").classList.add("hidden");
+  document.getElementById("quiz").classList.remove("hidden");
+
+  quizIndex = 0;
+  score = 0;
+
+  // Reset pool if all used
+  if (usedQuestions.length >= questions.length) {
+    usedQuestions = [];
+  }
+
+  // Pick 20 unique random questions
+  let available = questions.filter((_, i) => !usedQuestions.includes(i));
+  shuffle(available);
+  quizQuestions = available.slice(0, 20);
+
+  quizQuestions.forEach(q => {
+    let index = questions.indexOf(q);
+    usedQuestions.push(index);
+  });
+
+  showQuiz();
+}
+
+function showQuiz() {
+  let q = quizQuestions[quizIndex];
+  document.getElementById("quizQuestion").innerText =
+    (quizIndex + 1) + "/20: " + q.question;
+
+  let choicesDiv = document.getElementById("choices");
+  choicesDiv.innerHTML = "";
+
+  q.choices.forEach(choice => {
+    let div = document.createElement("div");
+    div.className = "choice";
+    div.innerText = choice;
+    div.onclick = () => checkAnswer(div, choice, q.choices[0]);
+    choicesDiv.appendChild(div);
+  });
+
+  document.getElementById("nextBtn").classList.add("hidden");
+}
+
+function checkAnswer(element, selected, correct) {
+  let choices = document.querySelectorAll(".choice");
+
+  choices.forEach(c => {
+    c.onclick = null;
+
+    if (c.innerText === correct) {
+      c.classList.add("correct");
+    } else {
+      c.classList.add("wrong");
+    }
+  });
+
+  if (selected === correct) score++;
+
+  document.getElementById("nextBtn").classList.remove("hidden");
+}
+
+function nextQuiz() {
+  quizIndex++;
+  if (quizIndex >= 20) {
+    showResult();
+  } else {
+    showQuiz();
+  }
+}
+
+function showResult() {
+  document.getElementById("quiz").classList.add("hidden");
+  document.getElementById("result").classList.remove("hidden");
+  document.getElementById("scoreText").innerText =
+    "Your Score: " + score + " / 20";
+}
+
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    let j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+}
+
+</script>
+</body>
+</html>
